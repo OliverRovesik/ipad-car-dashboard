@@ -6,6 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Fiesta · Drive Display (GPS)</title>
+<script>
+(function(){
+  var h = new Date().getHours();
+  document.documentElement.dataset.theme = (h >= 6 && h < 18) ? 'day' : 'night';
+})();
+</script>
 <!--
   本版数据源是 GPS，不是 OBD：转速/水温/电压/节气门/故障灯一律不显示，
   因为 GPS 拿不到这些，伪造它们比不显示更糟。
@@ -227,44 +233,41 @@
     border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);
     border-radius:0 0 8px 0;opacity:.6}
 
-  /* iPad 开夜间模式时整屏跟着变暗。以前这里之后还有一条不带媒体查询的 :root，
-     把覆盖层无条件钉成夜间一套（因为 FLOW 场当时只有暗色霓虹一种形态）——
-     日间版上线后那条锁必须拆掉，否则浅色模式下近白文字压在浅色场上等于没有字。
-     夜间这一套现在是这里的默认值，浅色由 :root 基准值负责。 */
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#0e1216; --ink:#eef2f7; --sub:#8b98a8; --card:rgba(22,28,36,.82);
-      --line:rgba(150,165,185,.2); --green:#2fd07d; --amber:#f0b429; --red:#ff5c5c;
-    }
-    #wlwarn.hidden{display:none}
-    .chip.sim{color:#f0c060;background:rgba(120,86,10,.5);border-color:rgba(200,150,20,.3)}
-    /* 这三块在夜间回到"压暗渐层 + 黑色光晕"，和日间版之前的写法逐字一致 */
-    #flowRead{text-shadow:0 3px 12px rgba(0,0,0,.30)}
-    #gWrap{background:radial-gradient(115% 90% at 50% 42%, rgba(0,0,0,.34), rgba(0,0,0,.10) 66%, rgba(0,0,0,0));
-      text-shadow:0 2px 8px rgba(0,0,0,.45)}
-    #lyrics{background:radial-gradient(115% 90% at 50% 42%, rgba(0,0,0,.34), rgba(0,0,0,.10) 66%, rgba(0,0,0,0));
-      text-shadow:0 2px 8px rgba(0,0,0,.45)}
+  /* 昼夜不再跟系统外观，而由页面按本地时间写 data-theme。
+     06:00–18:00 为 day，其余为 night；两套覆盖层颜色仍沿用原日间/夜间版本。 */
+  :root[data-theme="night"]{
+    --bg:#0e1216; --ink:#eef2f7; --sub:#8b98a8; --card:rgba(22,28,36,.82);
+    --line:rgba(150,165,185,.2); --green:#2fd07d; --amber:#f0b429; --red:#ff5c5c;
   }
+  :root[data-theme="night"] #wlwarn.hidden{display:none}
+  :root[data-theme="night"] .chip.sim{color:#f0c060;background:rgba(120,86,10,.5);border-color:rgba(200,150,20,.3)}
+  /* 这三块在夜间回到"压暗渐层 + 黑色光晕"，和日间版之前的写法逐字一致 */
+  :root[data-theme="night"] #flowRead{text-shadow:0 3px 12px rgba(0,0,0,.30)}
+  :root[data-theme="night"] #gWrap{background:radial-gradient(115% 90% at 50% 42%, rgba(0,0,0,.34), rgba(0,0,0,.10) 66%, rgba(0,0,0,0));
+    text-shadow:0 2px 8px rgba(0,0,0,.45)}
+  :root[data-theme="night"] #lyrics{background:radial-gradient(115% 90% at 50% 42%, rgba(0,0,0,.34), rgba(0,0,0,.10) 66%, rgba(0,0,0,0));
+    text-shadow:0 2px 8px rgba(0,0,0,.45)}
+
   /* 日间版：TRIP 一直是裸字浮在场面上，夜间靠暗场垫着（探针实测 2.4–2.95，本来就将就），
      日间我的笔触会把最坏值再压一截到 2.69，所以只给浅色一套补一块玻璃底板，
-     和 .card/.chip 同一套语言。夜间一个字没改。 */
-  @media (prefers-color-scheme: light){
+     和 .card/.chip 同一套语言。 */
+  :root[data-theme="day"]{
     /* FLOW 的日间场是"会动的浅色染色场"，不是 GPS 那种静态浅底：一支饱和笔触扫到文字底下，
        GPS 那套强调色就当场同色相撞 —— 实测 READY（#12a15c，亮度 0.28）压在黄绿线上只有 1.89，
        档位字母的 --sub 也只有 2.8。这里只在本页压深一档，基准 :root 仍和 GPS 页一致。 */
-    :root{--sub:#475361; --green:#086a3a; --amber:#8a5d00; --red:#b81f16}
-    #hint{background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:20px;
-      padding:6px 13px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-    /* G 表和歌词卡改用卡片语言：圆角 + 毛玻璃 + 描边，和右边 AVG SPEED / ACCURACY 成一组。
-       以前是一块硬边白色方片浮在会动的浅色场上，很扎眼。两块一起改 ——
-       他当初就要求歌词卡背景和 G 表那块一致。 */
-    #gWrap{padding:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;
-      -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-    #lyrics{background:var(--card);border-color:var(--line);
-      -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-    #trip{background:var(--card);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-      border:1px solid var(--line);border-radius:14px;padding:7px 11px}
+    --sub:#475361; --green:#086a3a; --amber:#8a5d00; --red:#b81f16;
   }
+  :root[data-theme="day"] #hint{background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:20px;
+    padding:6px 13px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  /* G 表和歌词卡改用卡片语言：圆角 + 毛玻璃 + 描边，和右边 AVG SPEED / ACCURACY 成一组。
+     以前是一块硬边白色方片浮在会动的浅色场上，很扎眼。两块一起改 ——
+     他当初就要求歌词卡背景和 G 表那块一致。 */
+  :root[data-theme="day"] #gWrap{padding:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  :root[data-theme="day"] #lyrics{background:var(--card);border-color:var(--line);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  :root[data-theme="day"] #trip{background:var(--card);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    border:1px solid var(--line);border-radius:14px;padding:7px 11px}
 </style>
 </head>
 <body>
@@ -359,6 +362,7 @@
 const D = { speed:0, connected:false };
 const shown = { speed:0 };
 const G = { acc:null, head:null, src:'—', lat:null, lon:null, posTs:0, movingSec:0 };
+function isNight(){ return document.documentElement.dataset.theme === 'night'; }
 
 /* ---------- 场景 ---------- */
 const Z_EGO = 3.2;                    // 车尾离相机的距离(米)
@@ -559,18 +563,19 @@ function updateBrake(dt){
   brakeGlow += (want - brakeGlow) * Math.min(1, dt * (want > brakeGlow ? 10 : 3));
 }
 function applyTailGlow(){
-  const base = mq.matches ? 0.34 : 0;                  // 夜间示廓常亮，白天只跟刹车
+  const night = isNight();
+  const base = night ? 0.34 : 0;                  // 夜间示廓常亮，白天只跟刹车
   const k = Math.min(1, base + brakeGlow);
   // 白天必须单独收紧：加性混合叠在近白背景上会把红推成粉白，反而更像"放了两个太阳"。
   // 真车白天看刹车灯也是小而饱和的红点，不是大光晕。
-  const peak = mq.matches ? 0.42 : 0.18, spread = mq.matches ? 1 : 0.78;
+  const peak = night ? 0.42 : 0.18, spread = night ? 1 : 0.78;
   for(const sp of tailSprites){
     sp.material.opacity = k > 0.02 ? 0.08 + peak * k : 0;   // 白天没刹车=全灭
     const sc = (1.05 + 0.35 * k) * spread;                  // 夜间范围更大、强度更低
     sp.scale.set(sc, sc * 0.9, 1);
   }
   for(const m of tailMats) m.emissiveIntensity = 0.85 * k;
-  const hlOn = mq.matches ? 1 : 0;                 // 夜间（含停车）前大灯常亮
+  const hlOn = night ? 1 : 0;                 // 夜间（含停车）前大灯常亮
   for(const sp of headSprites) sp.material.opacity = hlOn;
   window.__lights = { brake:+brakeGlow.toFixed(2), a:+aSmooth.toFixed(2), k:+k.toFixed(2) };
 }
@@ -1219,7 +1224,9 @@ e => {
 });
 
 /* ---------- 昼夜主题 ---------- */
-const mq = matchMedia('(prefers-color-scheme: dark)');
+const DAY_START = 6, DAY_END = 18;
+let wasDark = null;
+function themeForHour(h){ return (h >= DAY_START && h < DAY_END) ? 'day' : 'night'; }
 
 /* FLOW 场的昼夜常量表。日间版之前，这些数散在 drawFlowBg 的六个绘制段和 drawGScope 里，
    而且只有夜间一套；现在收成一张表，绘制段只读 FT，昼夜判断集中在 applyTheme。
@@ -1250,32 +1257,40 @@ const FLOW_DAY = {
   tintB:0.74, gInk:'rgba(0,0,0,', gRing:[0.30,0.14], gCross:0.16,
   gLabel:0.78, gSub:0.45, gDot:'#12171d', gTintB:0.42
 };
-let FT = mq.matches ? FLOW_NIGHT : FLOW_DAY;
+let FT = isNight() ? FLOW_NIGHT : FLOW_DAY;
 
 function applyTheme(){
-  const t = mq.matches ? THEME.dark : THEME.light;
-  FT = mq.matches ? FLOW_NIGHT : FLOW_DAY;
+  const night = isNight();
+  const t = night ? THEME.dark : THEME.light;
+  FT = night ? FLOW_NIGHT : FLOW_DAY;
   // 路面系几何在 FLOW 版不存在，scene.background 也是 null，这里只转打光和地面色调。
   // 车脚下那块 140m 平面以前恒深底（霓虹要从车脚透出来），日间版换成浅色棚地，
   // 否则浅场里车底托着一块黑饼。
   floor.material.color.copy(s2l(FT.floor));
-  TH = t; themeK = mq.matches ? 0.42 : 1; hemi.groundColor.setHex(t.ground);
+  TH = t; themeK = night ? 0.42 : 1; hemi.groundColor.setHex(t.ground);
   applyLighting();
   for(const b of beams) b.material.opacity = t.beam;           // 夜间路面光池
-  if(plateLamp) plateLamp.material.opacity = mq.matches ? 0.55 : 0.08;   // 车牌灯随示廓
+  if(plateLamp) plateLamp.material.opacity = night ? 0.55 : 0.08;   // 车牌灯随示廓
   // 只有车漆吃强光泽；玻璃、黑色饰件、徽标保持常规反射，否则会一起发亮
-  for(const m of carMats) if(m.envMapIntensity !== undefined) m.envMapIntensity = mq.matches ? 0.18 : 0.7;
-  for(const m of paintMats) m.envMapIntensity = mq.matches ? SHEEN_NIGHT : SHEEN_DAY;
+  for(const m of carMats) if(m.envMapIntensity !== undefined) m.envMapIntensity = night ? 0.18 : 0.7;
+  for(const m of paintMats) m.envMapIntensity = night ? SHEEN_NIGHT : SHEEN_DAY;
 }
-mq.addEventListener ? mq.addEventListener('change', applyTheme) : mq.addListener(applyTheme);
-// 系统外观在后台改变时（自动夜间最常见）change 事件不一定补发：回前台无条件重判一次，
-// 并翻个临时类名逼 WebKit 重算样式，否则渲染层会留着旧配色。
-document.addEventListener('visibilitychange', () => {
-  if(document.hidden) return;
+function updateTimeTheme(force){
+  const next = themeForHour(new Date().getHours());
+  const root = document.documentElement;
+  if(!force && root.dataset.theme === next) return;
+  root.dataset.theme = next;
   wasDark = null;
-  const on = document.documentElement;
-  on.classList.add('themeNudge');
-  requestAnimationFrame(() => on.classList.remove('themeNudge'));
+  applyTheme();
+  // 属性变化会重算 CSS；再翻一个临时类名，逼 WKWebView 刷新已经烘进 canvas 的样式。
+  root.classList.add('themeNudge');
+  requestAnimationFrame(() => root.classList.remove('themeNudge'));
+}
+updateTimeTheme(true);
+setInterval(() => updateTimeTheme(), 30000);
+// 跨过 06:00 / 18:00 时页面可能正在后台，回前台立刻按当前时间重判一次。
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden) updateTimeTheme(true);
 });
 
 let vw = 0, vh = 0;
@@ -1299,7 +1314,7 @@ function updateFade(){
   const showRefl = !!mirrorRoot && inv > 0.05;
   reflQuad.visible = showRefl;
   // 夜间深色地面更像抛光面，反射反而更强
-  reflMat.uniforms.uStrength.value = 0.22 * inv * (mq.matches ? 1.2 : 1);
+  reflMat.uniforms.uStrength.value = 0.22 * inv * (isNight() ? 1.2 : 1);
 }
 
 /* ---------- FLOW 背景层（移植自 FlowVisual.swift，顺序和常量原样照抄） ---------- */
@@ -1596,7 +1611,7 @@ window.__flow = FLOW;
 
 
 /* ---------- 读数 ---------- */
-let tripKm = 0, lastTs = 0, wasDark = null;
+let tripKm = 0, lastTs = 0;
 document.getElementById('trip').onclick = ()=>{ tripKm = 0; gpkReset(); };
 function paint(){
   document.getElementById('speed').textContent = Math.round(shown.speed);
@@ -1618,8 +1633,8 @@ function loop(ts){
   const dt = lastTs ? Math.min((ts-lastTs)/1000, 1) : 0;   // 上限 1s，防后台回来灌虚假里程
   lastTs = ts;
   resize();                                                 // 转屏 / 0x0 启动都能自愈
-  const isDark = mq.matches;
-  if(isDark !== wasDark){ wasDark = isDark; applyTheme(); }
+  const night = isNight();
+  if(night !== wasDark){ wasDark = night; applyTheme(); }
   shown.speed += (D.speed - shown.speed) * 0.18;   // GPS 速度跳变大，这层平滑是必要的
   // 起步立刻转场到驾驶视角；停稳 6s 才回到环绕视角，避免每个红灯都切
   if(FORCE_PARK){ CAM.mode = 'park'; CAM.stopped = 0; }
