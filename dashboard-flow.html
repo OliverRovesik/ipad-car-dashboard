@@ -77,8 +77,10 @@
   /* G 表面板：基准只留几何。底色两套互斥 —— 夜间是压暗渐层（沿用原值），
      日间改成和 AVG SPEED / ACCURACY 同一套卡片语言（见下面的 light 块）：
      一块硬边的白色方片浮在会动的浅色场上很扎眼，圆角 + 毛玻璃才和旁边的卡片成一组。 */
-  #gWrap{left:clamp(10px,2.2vw,26px);top:clamp(80px,10vh,130px);   /* 80 起：topbar 占 13-76，之前 71 会压住它 5px */
-    width:clamp(112px,26vw,150px);pointer-events:none;padding:2px}
+  #leftStack{left:clamp(10px,2.2vw,26px);top:clamp(80px,10vh,130px);
+    width:clamp(112px,26vw,150px);display:flex;flex-direction:column;
+    gap:clamp(7px,1.1vh,12px);pointer-events:none}
+  #gWrap{position:relative;width:100%;pointer-events:none;padding:2px}
   #gCv{width:100%;aspect-ratio:1;display:block}
 
   /* 右上：OBD 读数 */
@@ -105,17 +107,16 @@
   #cat canvas{display:block;width:100%;height:100%}
   #cat.gone{display:none}
 
-  /* 底部状态 */
-  /* 顶部中央：日期 / 时间 / 天气 */
-  #clockwx{display:flex;align-items:center;gap:clamp(8px,1vw,14px);
-    background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--line);
-    border-radius:16px;padding:clamp(5px,.9vh,8px) clamp(10px,1.4vw,18px);
-    flex:0 0 auto}
-  #clkTime{font-size:clamp(24px,2.9vw,34px);font-weight:600;
+  /* 顶部状态 */
+  /* G 表下方：日期 / 时间 / 天气，窄侧最多显示三行，天气过长时截断。 */
+  #clockwx{width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;
+    text-align:left;background:var(--card);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    border:1px solid var(--line);border-radius:14px;padding:7px 9px;overflow:hidden}
+  #clkTime{font-size:clamp(21px,2.4vw,29px);font-weight:600;line-height:1;
     font-variant-numeric:tabular-nums}
-  #clkDate{font-size:clamp(14px,1.6vw,18px);color:var(--sub);font-weight:600}
-  #wx{font-size:clamp(16px,2.0vw,22px);font-weight:600;color:var(--sub);
-    border-left:1px solid var(--line);padding-left:clamp(8px,1vw,14px)}
+  #clkDate,#wx{max-width:100%;font-size:clamp(10.5px,1.15vw,13px);font-weight:600;
+    line-height:1.25;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #wx{margin-top:1px;padding-top:4px;border-top:1px solid var(--line)}
   #wx.bad{color:var(--amber)}
   #hint{left:50%;bottom:calc(clamp(12px,2.4vh,18px) + 62px + max(env(safe-area-inset-bottom,0px),var(--sab,0px)));transform:translateX(-50%);transition:opacity .5s}
   #hint.gone{opacity:0}
@@ -297,12 +298,6 @@
 </div>
 <div class="ov hidden" id="lyrOpen" role="button" aria-label="Show lyrics">♪</div>
 
-<div class="ov" id="clockwx">
-  <div><div id="clkTime">--:--</div></div>
-  <div id="clkDate">—</div>
-  <div id="wx">—</div>
-</div>
-
 <div class="ov" id="obd">
   <div class="card" id="cAvg"><span>Avg speed</span><b id="vAvg">—</b></div>
   <div class="card" id="cPrec"><span>Accuracy</span><b id="vPrec">—</b></div>
@@ -315,9 +310,17 @@
   <div id="speedunit">km/h</div>
 </div>
 
-<!-- G 表独立放左上：FLOW 那屏中间是空的，我们中间是车模，照搬居中就会糊在挡风玻璃上 -->
-<div class="ov" id="gWrap">
-  <canvas id="gCv"></canvas>
+<!-- G 表独立放左上：FLOW 那屏中间是空的，我们中间是车模，照搬居中就会糊在挡风玻璃上。
+     时间/天气随后接在同一列，顶栏窄侧不再被它挤成三行。 -->
+<div class="ov" id="leftStack">
+  <div id="gWrap">
+    <canvas id="gCv"></canvas>
+  </div>
+  <div id="clockwx">
+    <div><div id="clkTime">--:--</div></div>
+    <div id="clkDate">—</div>
+    <div id="wx">—</div>
+  </div>
 </div>
 
 <div class="ov chip" id="hint">← Drag to orbit the car →</div>
@@ -2119,17 +2122,53 @@ lyrBindSize(document.getElementById('lyrSzS'), 's');
 lyrBindSize(document.getElementById('lyrSzSE'), 'se');
 
 // —— 整张卡片随意拖位置：没摆过时默认落在速度块正下方，摆过就用 localStorage 里的坐标。
+function leftStackRect(){
+  const el = document.getElementById('leftStack');
+  return el ? el.getBoundingClientRect() : null;
+}
 function lyrPlace(){
   if(LYR.x === null || LYR.y === null){
-    // 左边缘跟速度块对齐；顶边取整条顶栏下面 —— 窄窗口里 OBD 卡片会换到第二行，
-    // 只按 #topleft 的下沿摆会正好压在它们上面。
-    const tl = document.getElementById('topleft').getBoundingClientRect();
-    const tb = document.getElementById('topbar').getBoundingClientRect();
-    LYR.x = Math.round(tl.left);
-    LYR.y = Math.round(Math.max(tl.bottom, tb.bottom) + 8);
+    // 新布局把 G 表、时间、天气固定在左侧，歌词默认从这组卡片右侧开始；
+    // 窄到放不下时下面的 clamp 会把它收回屏幕内。
+    const st = leftStackRect();
+    if(st && st.width){
+      LYR.x = Math.round(st.right + 10);
+      LYR.y = Math.round(Math.max(10, st.top));
+    } else {
+      const tl = document.getElementById('topleft').getBoundingClientRect();
+      const tb = document.getElementById('topbar').getBoundingClientRect();
+      LYR.x = Math.round(tl.left);
+      LYR.y = Math.round(Math.max(tl.bottom, tb.bottom) + 8);
+    }
   }
   lyrEl.style.left = Math.round(LYR.x) + 'px';
-  lyrEl.style.top = Math.round(LYR.y) + 'px';
+  lyrEl.style.top  = Math.round(LYR.y) + 'px';
+}
+function lyrAvoidStack(persist){
+  if(LYR.userPlaced) return;
+  const st = leftStackRect();
+  if(!st || !st.width) return;
+  const r = lyrEl.getBoundingClientRect();
+  if(!r.width) return;
+  const overlap = 4;
+  if(r.right <= st.left + overlap || r.left >= st.right - overlap ||
+     r.bottom <= st.top + overlap || r.top >= st.bottom - overlap){
+    if(persist){ LYR.userPlaced = true; lyrStore('lyrics.pos', Math.round(LYR.x) + ',' + Math.round(LYR.y)); }
+    return;
+  }
+
+  const rightX = Math.round(st.right + 10), bottomY = Math.round(st.bottom + 10);
+  const canRight = rightX + r.width <= innerWidth - 4;
+  const canBottom = bottomY + r.height <= innerHeight - 4;
+  if(canRight && (!canBottom || Math.abs(LYR.x - rightX) <= Math.abs(LYR.y - bottomY))){
+    LYR.x = rightX;
+  } else if(canBottom){
+    LYR.y = bottomY;
+  } else {
+    LYR.x = rightX;
+  }
+  lyrPlace();
+  if(persist){ LYR.userPlaced = true; lyrStore('lyrics.pos', Math.round(LYR.x) + ',' + Math.round(LYR.y)); }
 }
 function lyrClampPlace(){
   lyrPlace();
@@ -2137,6 +2176,11 @@ function lyrClampPlace(){
   if(!r.width) return;                // 卡片藏着时量不到，等显示出来再夹
   LYR.x = Math.min(Math.max(LYR.x, 4), Math.max(4, innerWidth - r.width - 4));
   LYR.y = Math.min(Math.max(LYR.y, 4), Math.max(4, innerHeight - r.height - 4));
+  lyrPlace();
+  lyrAvoidStack(true);
+  const nr = lyrEl.getBoundingClientRect();
+  LYR.x = Math.min(Math.max(LYR.x, 4), Math.max(4, innerWidth - nr.width - 4));
+  LYR.y = Math.min(Math.max(LYR.y, 4), Math.max(4, innerHeight - nr.height - 4));
   lyrPlace();
 }
 lyrPlace();
@@ -2160,7 +2204,7 @@ lyrEl.addEventListener('pointerdown', e => {
     lyrEl.removeEventListener('pointerup', up);
     lyrEl.removeEventListener('pointercancel', up);
     lyrEl.classList.remove('dragging');
-    if(moved) lyrStore('lyrics.pos', Math.round(LYR.x) + ',' + Math.round(LYR.y));
+    if(moved){ LYR.userPlaced = true; lyrStore('lyrics.pos', Math.round(LYR.x) + ',' + Math.round(LYR.y)); }
   };
   lyrEl.addEventListener('pointermove', move);
   lyrEl.addEventListener('pointerup', up);
